@@ -1,24 +1,28 @@
 'use client';
 
-import { LayoutDashboard, LogOut, Package, RotateCcw, Truck } from 'lucide-react';
-import Link from 'next/link';
+import { Moon } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { Confirm } from '@/components/Modal';
+import { createContext, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import Chrome from '@/components/Chrome';
+import { ProductSheet, SupplierSheet } from '@/components/Records';
+import { ConfirmStep, Sheet } from '@/components/Sheet';
 import { useStore } from '@/components/Store';
 
-const links = [
-  ['/dashboard', 'Dashboard', LayoutDashboard],
-  ['/products', 'Products', Package],
-  ['/suppliers', 'Suppliers', Truck],
-];
+const Editor = createContext(null);
+// open(record) shows that product's or supplier's sheet, by the page it is called from.
+export const useEditor = () => useContext(Editor);
 
-export default function AppLayout({ children }) {
+function Shell({ children }) {
   const { status, write, end, retry } = useStore();
   const pathname = usePathname();
   const router = useRouter();
+  const [editing, setEditing] = useState(null); // the record ({} for a new one) and its sheet
   const [resetting, setResetting] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const hadSession = useRef(false);
+  const open = status === 'ready' || status === 'asleep';
+  // The sheet is chosen when it opens: Back can change the page under it.
+  const edit = (record) => setEditing({ record, RecordSheet: pathname === '/suppliers' ? SupplierSheet : ProductSheet });
 
   const onRetry = async () => {
     setRetrying(true);
@@ -28,47 +32,49 @@ export default function AppLayout({ children }) {
   };
 
   useEffect(() => {
-    if (status === 'signedout') router.replace('/');
-  }, [status, router]);
+    if (open) hadSession.current = true;
+    if (status !== 'signedout') return;
+    // A shared view is kept, so "Start demo" can open it.
+    if (!hadSession.current && window.location.search) sessionStorage.setItem('next', window.location.pathname + window.location.search);
+    router.replace('/');
+  }, [status, open, router]);
 
   return (
-    <div className="shell">
-      <header className="sidebar">
-        <span className="logo">SPMS</span>
-        <nav aria-label="Main">
-          {links.map(([href, label, Icon]) => (
-            <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
-              <Icon size={18} aria-hidden="true" /> {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="session">
-          <button type="button" onClick={() => setResetting(true)} disabled={status !== 'ready'}>
-            <RotateCcw size={18} aria-hidden="true" /> Reset demo data
-          </button>
-          <button type="button" onClick={end} disabled={status === 'loading'}>
-            <LogOut size={18} aria-hidden="true" /> End demo
-          </button>
-        </div>
-      </header>
-      <main>
+    <Editor.Provider value={edit}>
+      <Chrome
+        onAdd={() => edit({})}
+        addDisabled={status !== 'ready'}
+        actions={[['Reset demo data', () => setResetting(true), status !== 'ready'], ['End demo', end, status === 'loading']]}
+      />
+      <main className="page">
         {status === 'asleep' && (
           <div className="note" role="status">
+            <Moon className="icon" aria-hidden="true" />
             <p>The live database is asleep, so this is sample data and changes are off.</p>
-            <button type="button" onClick={onRetry} disabled={retrying}>{retrying ? 'Trying...' : 'Try again'}</button>
+            <button type="button" className="btn btn-plain" onClick={onRetry} disabled={retrying}>{retrying ? 'Trying...' : 'Try again'}</button>
           </div>
         )}
-        {status === 'ready' || status === 'asleep' ? children : <p role="status">Loading...</p>}
+        {open ? children : (
+          <div role="status"><span className="sr-only">Loading...</span><div className="skeleton" aria-hidden="true" /></div>
+        )}
       </main>
+      {editing && <editing.RecordSheet record={editing.record} onClose={() => setEditing(null)} />}
       {resetting && (
-        <Confirm
-          title="Reset demo data?"
-          text="Your changes are removed and the sample data comes back."
-          action="Reset"
-          onClose={() => setResetting(false)}
-          onConfirm={() => write((db) => db.rpc('reset_demo'), 'Could not reset the data. Try again.')}
-        />
+        <Sheet title="Reset demo data?" onClose={() => setResetting(false)}>
+          <ConfirmStep
+            text="Your changes are removed and the sample data comes back."
+            action="Reset"
+            onConfirm={() => write((db) => db.rpc('reset_demo'), 'Could not reset the data. Try again.')}
+            onCancel={() => setResetting(false)}
+            onDone={() => setResetting(false)}
+          />
+        </Sheet>
       )}
-    </div>
+    </Editor.Provider>
   );
+}
+
+// The search field and the lists read the URL, so they need a Suspense boundary.
+export default function AppLayout({ children }) {
+  return <Suspense><Shell>{children}</Shell></Suspense>;
 }

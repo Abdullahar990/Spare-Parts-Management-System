@@ -43,3 +43,5 @@ export function validateSupplier(form) {
 
 export const isDown = (error, status = error?.status) =>
   status === 0 || status >= 500 || ['AuthRetryableFetchError', 'TimeoutError', 'AbortError'].includes(error?.name);
+
+export const money = (value) => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
