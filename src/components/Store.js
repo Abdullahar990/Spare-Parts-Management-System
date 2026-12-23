@@ -9,7 +9,10 @@ export const useStore = () => useContext(Store);
 
 export default function StoreProvider({ children }) {
   const [state, setState] = useState({ status: 'loading', products: [], suppliers: [] });
-  const load = useCallback(() => db.read().then(setState), []);
+  const load = useCallback(() => db.read().then((next) => {
+    setState(next);
+    return next.status;
+  }), []);
   useEffect(() => { load(); }, [load]);
 
   const start = async () => {
@@ -30,5 +33,5 @@ export default function StoreProvider({ children }) {
 
   const end = async () => setState(await db.signOut());
 
-  return <Store.Provider value={{ ...state, start, write, end }}>{children}</Store.Provider>;
+  return <Store.Provider value={{ ...state, start, write, end, retry: load }}>{children}</Store.Provider>;
 }

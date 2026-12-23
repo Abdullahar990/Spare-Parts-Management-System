@@ -34,46 +34,42 @@ export async function signOut() {
 async function fetchAll() {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (!session) return isDown(sessionError) ? asleep : signedOut;
+  // Seeds an account once, so it also finishes a start that was cut off.
+  const opened = await supabase.rpc('start_demo');
+  if (opened.error) return recover(opened);
   const [products, suppliers] = await Promise.all([
     supabase.from('products').select('*, product_supplier(supplier_id)').order('name'),
     supabase.from('suppliers').select('*').order('name'),
   ]);
   const failed = [products, suppliers].find((result) => result.error);
-  if (failed) return failed.status === 401 ? signOut() : asleep;
-  // A deleted account keeps a valid token for a while and simply sees no rows.
-  if (!products.data.length && !suppliers.data.length) {
-    const { error } = await supabase.auth.getUser();
-    if (error) return isDown(error) ? asleep : signOut();
-  }
+  if (failed) return recover(failed);
   return { status: 'ready', products: products.data, suppliers: suppliers.data };
+}
+
+// A deleted account keeps a valid token for a while, so ask who we are before blaming the database.
+async function recover({ error, status }) {
+  if (status === 401) return signOut();
+  if (isDown(error, status)) return asleep;
+  const { error: userError } = await supabase.auth.getUser();
+  return userError && !isDown(userError) ? signOut() : asleep;
 }
 
 export const read = () => timed(fetchAll()).catch(() => asleep);
 
 // Returns { state } to show, or { error } for the start page.
 export async function start() {
-  const failed = (error, status) => {
-    if (isDown(error, status)) return { state: asleep };
-    return {
-      error: (status ?? error.status) === 429
-        ? 'Too many new demos from this network. Try again in an hour.'
-        : 'Could not start the demo. Try again.',
-    };
-  };
   try {
     const { data: { session } } = await timed(supabase.auth.getSession());
     if (!session) {
       const { error } = await timed(supabase.auth.signInAnonymously());
-      if (error) return failed(error);
-    }
-    const counts = await timed(Promise.all(['suppliers', 'products'].map(
-      (table) => supabase.from(table).select('id', { count: 'exact', head: true }),
-    )));
-    const bad = counts.find((result) => result.error);
-    if (bad) return failed(bad.error, bad.status);
-    if (counts.every((result) => result.count === 0)) {
-      const { error, status } = await timed(supabase.rpc('reset_demo'));
-      if (error) return failed(error, status);
+      if (error && !isDown(error)) {
+        return {
+          error: error.status === 429
+            ? 'Too many new demos from this network. Try again in an hour.'
+            : 'Could not start the demo. Try again.',
+        };
+      }
+      if (error) return { state: asleep };
     }
     return { state: await read() };
   } catch {

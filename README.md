@@ -4,7 +4,7 @@ This is a port of the original PHP + MySQL project, kept unchanged in [`legacy-p
 
 Live demo: https://abdullah-spare-parts.vercel.app
 
-"Start demo" creates an anonymous account with a private copy of made-up sample data. The account and its data are deleted after 24 hours.
+"Start demo" creates an anonymous account with a private copy of made-up sample data. An hourly cron job, set up in `supabase/migrations/`, deletes anonymous accounts older than 24 hours, with their data.
 
 ## Run it
 
@@ -22,7 +22,7 @@ Checks: `npm run lint`, `npm test`, `npm run build`. `npm run test:rls` runs the
 - `products`: name, description, price, stock.
 - `product_supplier`: which suppliers provide which product.
 
-Every table has an `owner_id` and Row Level Security, so a visitor can only read and change their own rows. `save_product` saves a product and its suppliers together. `reset_demo` restores the sample data.
+Every table has an `owner_id` and Row Level Security, so a visitor can only read and change their own rows. `save_product` saves a product and its suppliers together. `start_demo` gives a new account the sample data once. `reset_demo` restores the sample data.
 
 ## What changed from the PHP version
 
@@ -40,4 +40,4 @@ The Users page and image upload.
 - Demo data only, deleted after 24 hours.
 - Up to 200 products and 200 suppliers per visitor.
 - Anonymous sign-ins are limited to 30 per hour per IP address.
-- If the database does not answer within 8 seconds, the app shows bundled sample data, read-only.
+- If the database does not answer within 8 seconds, the app shows bundled sample data, read-only, with a "Try again" button.

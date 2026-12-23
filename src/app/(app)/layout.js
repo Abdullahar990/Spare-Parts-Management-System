@@ -14,10 +14,18 @@ const links = [
 ];
 
 export default function AppLayout({ children }) {
-  const { status, write, end } = useStore();
+  const { status, write, end, retry } = useStore();
   const pathname = usePathname();
   const router = useRouter();
   const [resetting, setResetting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+
+  const onRetry = async () => {
+    setRetrying(true);
+    // The button goes away on success, so move focus to the heading.
+    if (await retry() === 'ready') document.querySelector('h1')?.focus();
+    setRetrying(false);
+  };
 
   useEffect(() => {
     if (status === 'signedout') router.replace('/');
@@ -45,7 +53,10 @@ export default function AppLayout({ children }) {
       </header>
       <main>
         {status === 'asleep' && (
-          <p className="note" role="status">The live database is asleep, so this is sample data and changes are off.</p>
+          <div className="note" role="status">
+            <p>The live database is asleep, so this is sample data and changes are off.</p>
+            <button type="button" onClick={onRetry} disabled={retrying}>{retrying ? 'Trying...' : 'Try again'}</button>
+          </div>
         )}
         {status === 'ready' || status === 'asleep' ? children : <p role="status">Loading...</p>}
       </main>
