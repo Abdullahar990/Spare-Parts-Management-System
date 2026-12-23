@@ -172,7 +172,9 @@ legend { margin-bottom: 6px; }
 @media (max-width: 699px) {
   .data, .data tbody { display: block; }
   .data thead { display: block; position: sticky; z-index: 2; top: calc(74px + env(safe-area-inset-top)); }
-  .data thead tr { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 8px; border-bottom: 1px solid var(--line); border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); }
+  /* It sorts the rows below; it does not head any column of them, so it says what it is. */
+  .data thead tr::before { content: "Sort by" / ""; margin-right: auto; color: var(--ink-2); font-size: .84rem; }
+  .data thead tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); }
   .data th, .data th:first-child, .data th:last-child { position: static; display: block; padding: 0; border: 0; border-radius: 0; background: none; }
   .data.products th.col-suppliers, .data.products th.col-updated, .data.suppliers th.col-email { display: none; }
   .data.products th.col-name, .data.products th.col-stock { width: auto; }

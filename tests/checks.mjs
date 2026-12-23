@@ -1,4 +1,5 @@
-/* glass-kit tests 1.0.4. Master copy: ui-kit/tests/checks.mjs
+/* glass-kit tests 1.0.5. Master copy: ui-kit/tests/checks.mjs
+   1.0.5: text that cannot be seen (clipped by a scroller, or behind a sticky part of the glass) is not measured.
    Fields are measured where their text is, not over their border, corners or the date picker icon.
    Every check first waits for running animations and transitions to end. */
 import { expect } from '@playwright/test';
@@ -102,6 +103,14 @@ export async function expectGlassContrast(page, selector, minimum = 4.5) {
         const range = document.createRange(); range.selectNodeContents(n);
         const r = range.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) continue;
+        let hidden = [...el.querySelectorAll('*')].some((c) => getComputedStyle(c).position === 'sticky' && !c.contains(p)
+          && (({ top, bottom, left, right }) => r.top < bottom && r.bottom > top && r.left < right && r.right > left)(c.getBoundingClientRect()));
+        for (let a = p.parentElement; a && !hidden; a = a.parentElement) {
+          if (!/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX)) continue;
+          const box = a.getBoundingClientRect();
+          hidden = r.left < box.left - 1 || r.right > box.right + 1;
+        }
+        if (hidden) continue;
         found.push({ text: n.textContent.trim().slice(0, 30), color: getComputedStyle(p).color, x: r.x - clip.x, y: r.y - clip.y, w: r.width, h: r.height });
       }
       for (const f of el.querySelectorAll('input:not([type=checkbox], [type=radio], [type=range]), select, textarea')) {
