@@ -4,6 +4,8 @@ This is a port of the original PHP + MySQL project, kept unchanged in [`legacy-p
 
 Live demo: https://abdullah-spare-parts.vercel.app
 
+![Dashboard with product count, stock value and a stock chart](public/og.png)
+
 "Start demo" creates an anonymous account with a private copy of made-up sample data. An hourly cron job, set up in `supabase/migrations/`, deletes anonymous accounts older than 24 hours, with their data.
 
 ## Run it
