@@ -25,7 +25,7 @@ export function validateProduct(form) {
   const errors = {};
   if (!between(name, 2, 80)) errors.name = 'Enter a name of 2 to 80 characters.';
   if (length(description) > 500) errors.description = 'Keep the description to 500 characters.';
-  if (!/^\d{1,8}(\.\d{1,2})?$/.test(price)) errors.price = 'Enter a price from 0 with at most 2 decimals.';
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(price)) errors.price = 'Enter a price from 0 to 99,999,999.99, with at most 2 decimals.';
   if (!/^\d+$/.test(stock) || Number(stock) > 1000000) errors.stock = 'Enter a whole number from 0 to 1,000,000.';
   return { errors, values: { name, description, price: Number(price), stock: Number(stock) } };
 }
