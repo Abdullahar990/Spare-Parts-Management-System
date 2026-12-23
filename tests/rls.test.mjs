@@ -25,7 +25,7 @@ async function visitor() {
   });
   const { access_token: token, user } = await res.json();
   assert.ok(token, `anonymous sign-in failed: ${res.status}`);
-  assert.equal((await call(token, 'POST', 'rpc/reset_demo')).status, 204);
+  assert.equal((await call(token, 'POST', 'rpc/start_demo')).status, 204);
   return { token, id: user.id };
 }
 const save = (who, p) => call(who.token, 'POST', 'rpc/save_product', {
@@ -65,7 +65,7 @@ test('another visitor cannot read, change, delete or link my records', async () 
 });
 
 test('bad values are rejected by the database', async () => {
-  for (const bad of [{ p_price: -1 }, { p_stock: -1 }, { p_name: ' ' }, { p_description: 'x'.repeat(501) }]) {
+  for (const bad of [{ p_price: -1 }, { p_price: 'NaN' }, { p_stock: -1 }, { p_name: ' ' }, { p_description: 'x'.repeat(501) }]) {
     assert.equal((await save(a, bad)).status, 400, JSON.stringify(bad).slice(0, 40));
   }
   assert.equal((await call(a.token, 'POST', 'suppliers', { name: 'Acme', location: 'Here', email: 'nope' })).status, 400);
@@ -83,4 +83,11 @@ test('create, edit, search and delete work, and reset affects only the caller', 
   await call(a.token, 'POST', 'rpc/reset_demo');
   assert.equal((await call(a.token, 'GET', 'suppliers')).data.length, 4);
   assert.equal((await call(b.token, 'GET', `products?id=eq.${bProducts[0].id}`)).data.length, 1);
+});
+
+test('starting again never brings back deleted data', async () => {
+  await call(b.token, 'DELETE', 'products?id=gt.0');
+  assert.equal((await call(b.token, 'POST', 'rpc/start_demo')).status, 204);
+  assert.deepEqual((await call(b.token, 'GET', 'products')).data, []);
+  assert.ok([401, 403].includes((await call(b.token, 'GET', 'started')).status));
 });
