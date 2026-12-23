@@ -4,7 +4,12 @@ This is a port of the original PHP + MySQL project, kept unchanged in [`legacy-p
 
 Live demo: https://abdullah-spare-parts.vercel.app
 
-![Dashboard with product count, stock value and a stock chart](public/og.png)
+![The product list: a searchable, sortable table with stock levels](public/og.png)
+
+- **Products**: a sortable table with a stock filter (all, low, out of stock). Search, filter and sort are in the URL. A row opens the product to view, edit or delete it.
+- **Suppliers**: the same table, with email links and each supplier's product count.
+- **Overview**: what is out or low, total stock value, products per supplier and a stock chart.
+- Light and dark, following the system, with a switch.
 
 "Start demo" creates an anonymous account with a private copy of made-up sample data. An hourly cron job, set up in `supabase/migrations/`, deletes anonymous accounts older than 24 hours, with their data.
 
@@ -16,7 +21,12 @@ Needs Node 26 and a Supabase project.
 2. Put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. The build needs both.
 3. `npm install`, then `npm run dev`.
 
-Checks: `npm run lint`, `npm test`, `npm run build`. `npm run test:rls` runs the security tests against the real database and creates two anonymous accounts each time.
+## Tests
+
+- `npm run lint`, `npm test` (calculations, validation, the sorting and filtering in the URL), `npm run build`.
+- `npm run test:e2e` (after a build): browser tests in the installed Chrome, on ports 3430 and up. They use a fake database in memory. The `@db` test runs only against a local Supabase.
+- `npm run test:rls`: security tests against the database in `.env.local`. It creates two anonymous accounts each time.
+- GitHub Actions runs all of this against a throwaway Supabase, in Chromium, Firefox and WebKit, plus Lighthouse.
 
 ## Schema (`spareparts`)
 
@@ -30,7 +40,7 @@ Every table has an `owner_id` and Row Level Security, so a visitor can only read
 
 - The login checked only the password, against every user. It is gone; accounts are handled by Supabase.
 - `delete.php` put the table name straight into SQL. It is gone.
-- The dashboard now shows counts, low stock, total stock value and a stock chart.
+- The overview (`/dashboard`) now shows low stock, total stock value and a stock chart.
 - Products have a price and a stock level.
 
 ## Not ported
