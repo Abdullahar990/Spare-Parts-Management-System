@@ -41,8 +41,12 @@ test('long numbers stay on one line, and suppliers keep their email on one line'
   await sheet(page).getByLabel('Email').fill(`${'x'.repeat(100)}@example.com`);
   await sheet(page).getByRole('button', { name: 'Save' }).click();
   await expect(sheet(page)).toBeHidden();
-  await page.setViewportSize({ width: 768, height: 1024 });
-  expect(await lines(page.getByRole('link', { name: 'info@chenab-bearings.example' }))).toBe(1);
+  // Also in Inter, which visitors without the Apple font get. It is wider.
+  await page.addStyleTag({ content: ':root { --font: var(--font-inter) !important; }' });
+  for (const width of [768, 1024]) {
+    await page.setViewportSize({ width, height: 1024 });
+    await expect.poll(() => lines(page.getByRole('link', { name: 'info@chenab-bearings.example' })), `email at ${width}`).toBe(1);
+  }
 });
 
 test.describe(() => {

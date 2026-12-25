@@ -206,6 +206,7 @@ legend { margin-bottom: 6px; }
 
 /* Wide enough that a very long row cannot squeeze the other email addresses onto two lines */
 @media (min-width: 700px) { .data.suppliers .col-email { width: 36%; } }
+@media (min-width: 700px) and (max-width: 959px) { .data.suppliers .col-email { width: 42%; } }
 
 /* The narrowest phones: the tabs lead home, and the search needs the room. */
 @media (max-width: 359px) {
