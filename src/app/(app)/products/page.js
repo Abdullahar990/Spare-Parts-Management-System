@@ -31,7 +31,7 @@ export default function Products() {
       </div>
       {view.supplier > 0 && (
         <button type="button" className="btn btn-plain clear" onClick={() => change({ supplier: 0 })}>
-          Supplier: {supplier?.name ?? 'not found'}<X className="icon" aria-hidden="true" /><span className="sr-only">, show all suppliers</span>
+          <span className="clear-name">Supplier: {supplier?.name ?? 'not found'}</span><X className="icon" aria-hidden="true" /><span className="sr-only">, show all suppliers</span>
         </button>
       )}
       <p className="sr-only" role="status">{rows.length} of {products.length} products shown</p>

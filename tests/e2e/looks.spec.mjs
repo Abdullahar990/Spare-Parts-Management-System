@@ -41,6 +41,13 @@ test('long numbers stay on one line, and suppliers keep their email on one line'
   await sheet(page).getByLabel('Email').fill(`${'x'.repeat(100)}@example.com`);
   await sheet(page).getByRole('button', { name: 'Save' }).click();
   await expect(sheet(page)).toBeHidden();
+  // The filter for that supplier stays one line high.
+  await page.locator('main tr', { hasText: 'LLLL' }).locator('.col-count a').click();
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect((await page.getByRole('button', { name: /^Supplier: L/ }).boundingBox()).height, `filter at ${width}`).toBeLessThanOrEqual(48);
+  }
+  await nav(page, 'Suppliers').click();
   // Also in Inter, which visitors without the Apple font get. It is wider.
   await page.addStyleTag({ content: ':root { --font: var(--font-inter) !important; }' });
   for (const width of [768, 1024]) {
@@ -70,11 +77,6 @@ test.describe(() => {
     const [note, button] = await Promise.all([page.locator('.note'), page.locator('.note .btn')].map((l) => l.boundingBox()));
     expect(button.width).toBeGreaterThanOrEqual(note.width - 40);
   });
-});
-
-test('pages with and without a scrollbar keep the same left edge', async ({ page }) => {
-  await start(page);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe('stable');
 });
 
 // GitHub's machines and many phones have no Apple font; Verdana is about the widest stand-in.

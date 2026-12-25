@@ -54,7 +54,7 @@ const STATES = {
   'products-search-none': async (page) => { await start(page, `/products?q=${'z'.repeat(60)}`); },
   'products-supplier': at('/products?supplier=1'),
   'products-supplier-gone': at('/products?supplier=999'),
-  'products-supplier-long': async (page) => { await added(page); await page.goto('/products?supplier=100'); },
+  'products-supplier-long': async (page) => { await added(page); await page.locator('main tr', { hasText: 'LLLL' }).locator('.col-count a').click(); await expect(page).toHaveURL(/supplier=/); await expect(page.locator('h1')).toHaveText('Products'); },
   'products-long': long('/products'),
   'products-empty': emptied('/products'),
   suppliers: at('/suppliers'),
