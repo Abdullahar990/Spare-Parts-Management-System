@@ -210,6 +210,10 @@ legend { margin-bottom: 6px; }
 /* The narrowest phones: the tabs lead home, and the search needs the room. */
 @media (max-width: 359px) {
   .brand, .search .icon { display: none; }
-  .data.suppliers thead tr { gap: 0; padding-left: 12px; }
-  .data.suppliers th button { padding: 0 1px; }
+  /* No room for "Sort by" next to three buttons; their arrows still say what they do. */
+  .data.suppliers thead tr { justify-content: space-between; padding-left: 12px; }
+  .data.suppliers thead tr::before { display: none; }
+  .segmented button { padding: 0; font-size: .76rem; }
+  .sheet-actions { gap: 8px; }
+  .sheet-actions .btn { padding: 0 10px; }
 }

@@ -52,6 +52,12 @@ test.describe(() => {
     await page.setViewportSize({ width: 320, height: 640 });
     const tops = await page.locator('main .data th button:visible').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(1);
+    const boxes = await page.locator('main .data th button:visible').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().toJSON()));
+    boxes.slice(1).forEach((b, i) => expect(b.left - boxes[i].right, 'room between sort buttons').toBeGreaterThanOrEqual(8));
+    await page.getByRole('button', { name: 'Chenab Bearings' }).click();
+    const rows = await sheet(page).locator('.sheet-actions .btn').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(rows).size, 'Delete, Cancel and Save share a line').toBe(1);
+    await page.keyboard.press('Escape');
     db.fail(/rest/, 500);
     await menu(page, 'Reset demo data');
     await sheet(page).getByRole('button', { name: 'Reset' }).click();
@@ -65,4 +71,13 @@ test.describe(() => {
 test('pages with and without a scrollbar keep the same left edge', async ({ page }) => {
   await start(page);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe('stable');
+});
+
+// GitHub's machines and many phones have no Apple font; Verdana is about the widest stand-in.
+test('the filter labels fit their thirds at 320 in a wide font', async ({ page }) => {
+  await start(page);
+  await page.addStyleTag({ content: '* { font-family: Verdana, sans-serif !important }' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  const spills = await page.locator('main .segmented button').evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent));
+  expect(spills).toEqual([]);
 });
