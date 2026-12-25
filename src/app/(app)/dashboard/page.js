@@ -10,6 +10,7 @@ export default function Overview() {
   const { products, suppliers } = useStore();
   const low = lowStock(products).sort((a, b) => a.stock - b.stock);
   const max = Math.max(1, ...products.map((p) => p.stock));
+  const value = money(stockValue(products));
   const bySupplier = supplierRows(suppliers, products, { ...parseView(new URLSearchParams()), sort: 'count', dir: 'desc' });
 
   return (
@@ -28,7 +29,7 @@ export default function Overview() {
         </section>
         <section className="panel" aria-labelledby="value">
           <h2 id="value">Total stock value</h2>
-          <p className="big">{money(stockValue(products))}</p>
+          <p className="big" style={{ '--len': value.length }}>{value}</p>
           <p className="muted">{products.length} {products.length === 1 ? 'product' : 'products'}, price times stock</p>
         </section>
         <section className="panel" aria-labelledby="per">

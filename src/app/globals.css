@@ -7,7 +7,8 @@
 }
 :root[data-theme="dark"] { --warn: #f2b552; --danger: #ff8f85; --danger-ink: #2b0503; }
 
-html { scroll-padding: 130px 0 100px; }
+/* The room for a scrollbar is always kept, so pages do not shift sideways between each other. */
+html { scroll-padding: 130px 0 100px; scrollbar-gutter: stable; }
 body { margin: 0; font: 16px/1.5 var(--font); letter-spacing: -.008em; color: var(--ink); background: var(--bg); overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }
 h1, h2, p { margin: 0; }
 h1 { font-size: clamp(1.8rem, 4vw, 2.3rem); line-height: 1.15; letter-spacing: -.03em; }
@@ -50,6 +51,7 @@ h1:focus, .sheet h2:focus { outline: 0; } /* focused by code, never by Tab */
 .segmented button { min-width: 44px; padding: 0 18px; white-space: nowrap; }
 .clear { margin-bottom: 12px; white-space: normal; text-align: left; }
 .empty { padding: 40px 20px; border-radius: var(--r-card); background: var(--surface); text-align: center; }
+.missing { display: grid; justify-items: center; gap: 12px; }
 .note { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; padding: 14px 18px; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .note p { flex: 1 1 220px; }
 .skeleton { min-height: 360px; border-radius: var(--r-card); background: var(--surface-2); }
@@ -90,10 +92,11 @@ h1:focus, .sheet h2:focus { outline: 0; } /* focused by code, never by Tab */
 
 /* Overview */
 .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
-.panel { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 22px; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.panel { container-type: inline-size; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 22px; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .panel h2 { color: var(--ink-2); font-size: .95rem; }
 .panel .btn { align-self: start; margin-top: auto; white-space: normal; }
-.big { font-size: 2.4rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+/* --len is the number of characters, so a huge total shrinks instead of breaking between digits. */
+.big { white-space: nowrap; font-size: min(2.4rem, calc(165cqi / var(--len, 8))); font-weight: 700; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .lines li, .lines a { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lines li { min-height: 44px; border-top: 1px solid var(--line); }
 .lines.links a { flex: 1; min-height: 44px; text-decoration: none; }
@@ -106,9 +109,7 @@ h1:focus, .sheet h2:focus { outline: 0; } /* focused by code, never by Tab */
 .chart .stock b { grid-column: 2; }
 .chart .stock .count { grid-column: 3; }
 
-/* Sheet: it scrolls inside, so the lit edge stays put */
-.sheet { padding: 0; overflow: hidden; color: var(--ink); }
-.sheet-scroll { max-height: calc(100dvh - 24px); padding: 12px; overflow: auto; border-radius: inherit; }
+/* Sheet contents; the kit's .sheet-scroll does the scrolling */
 .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 6px 2px 12px 10px; }
 .sheet-head h2 { min-width: 0; padding-top: 6px; font-size: 1.5rem; }
 .sheet-head .icon-btn { flex: none; background: var(--glass-press); }
@@ -189,7 +190,7 @@ legend { margin-bottom: 6px; }
   .data.products td.col-price { grid-area: 1 / 2; font-weight: 600; }
   .data.products td.col-stock { grid-area: 2 / 1 / auto / -1; width: auto; }
   .data.products td.col-suppliers, .data.products td.col-updated, .data .sub { display: none; }
-  .data.products .stock { grid-template-columns: 2.5em 2.5em minmax(0, 1fr); justify-items: start; align-items: center; }
+  .data.products .stock { grid-template-columns: minmax(2.5em, max-content) 2.5em minmax(0, 1fr); justify-items: start; align-items: center; }
   .data.products .stock .count { grid-column: 1; }
   .data.products .stock b { grid-column: 2; }
   .data.products .stock .level { grid-column: 3; grid-row: 1; }
@@ -200,7 +201,15 @@ legend { margin-bottom: 6px; }
   .heading .segmented { display: grid; width: 100%; }
   .segmented button { padding: 0 4px; font-size: .9rem; }
   .chart li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .note .btn { flex: 1 0 100%; }
 }
 
+/* Wide enough that a very long row cannot squeeze the other email addresses onto two lines */
+@media (min-width: 700px) { .data.suppliers .col-email { width: 36%; } }
+
 /* The narrowest phones: the tabs lead home, and the search needs the room. */
-@media (max-width: 359px) { .brand, .search .icon { display: none; } }
+@media (max-width: 359px) {
+  .brand, .search .icon { display: none; }
+  .data.suppliers thead tr { gap: 0; padding-left: 12px; }
+  .data.suppliers th button { padding: 0 1px; }
+}

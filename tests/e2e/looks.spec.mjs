@@ -1,0 +1,68 @@
+import { expect, menu, nav, once, sheet, start, test } from './fixtures.mjs';
+
+once();
+
+const lines = (locator) => locator.evaluate((el) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+});
+
+test.describe(() => {
+  test.use({ allow: /404/ });
+  test('an unknown address gets a page with a way back', async ({ page }) => {
+    await page.goto('/nothing-here');
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    await page.getByRole('link', { name: 'Go to the start page' }).click();
+    await expect(page.getByRole('button', { name: 'Start demo' })).toBeVisible();
+  });
+});
+
+test('long numbers stay on one line, and suppliers keep their email on one line', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Alternator', exact: true }).click();
+  await sheet(page).getByLabel('Price').fill('99999999.99');
+  await sheet(page).getByLabel('Stock').fill('1000000');
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(sheet(page)).toBeHidden();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await lines(page.locator('main tr', { hasText: 'Alternator' }).locator('.stock .count')), `stock at ${width}`).toBe(1);
+  }
+  await nav(page, 'Overview').click();
+  for (const width of [320, 768, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await lines(page.locator('.panel .big').last()), `stock value at ${width}`).toBe(1);
+  }
+  await nav(page, 'Suppliers').click();
+  await page.getByRole('button', { name: 'Add supplier' }).click();
+  await sheet(page).getByLabel('Name').fill('L'.repeat(80));
+  await sheet(page).getByLabel('Location').fill('Q'.repeat(80));
+  await sheet(page).getByLabel('Email').fill(`${'x'.repeat(100)}@example.com`);
+  await sheet(page).getByRole('button', { name: 'Save' }).click();
+  await expect(sheet(page)).toBeHidden();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  expect(await lines(page.getByRole('link', { name: 'info@chenab-bearings.example' }))).toBe(1);
+});
+
+test.describe(() => {
+  test.use({ allow: /500/ });
+  test('the supplier sort buttons share one line at 320, and "Try again" fills its own line', async ({ page, db }) => {
+    await start(page, '/suppliers');
+    await page.setViewportSize({ width: 320, height: 640 });
+    const tops = await page.locator('main .data th button:visible').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    db.fail(/rest/, 500);
+    await menu(page, 'Reset demo data');
+    await sheet(page).getByRole('button', { name: 'Reset' }).click();
+    await expect(page.locator('.note')).toBeAttached();
+    await page.keyboard.press('Escape');
+    const [note, button] = await Promise.all([page.locator('.note'), page.locator('.note .btn')].map((l) => l.boundingBox()));
+    expect(button.width).toBeGreaterThanOrEqual(note.width - 40);
+  });
+});
+
+test('pages with and without a scrollbar keep the same left edge', async ({ page }) => {
+  await start(page);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe('stable');
+});

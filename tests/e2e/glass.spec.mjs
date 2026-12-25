@@ -1,4 +1,4 @@
-import { expectGlassContrast, expectSheetKeyboard, expectTouchTargets, withoutBackdropFilter } from '../checks.mjs';
+import { expectBlur, expectGlassContrast, expectNoticeClear, expectScrollbars, expectSheetKeyboard, expectTouchTargets, withoutBackdropFilter } from '../checks.mjs';
 import { expect, menu, sheet, start, test } from './fixtures.mjs';
 
 for (const colorScheme of ['light', 'dark']) {
@@ -100,4 +100,48 @@ test('no backdrop-filter: solid bars and editing works', async ({ page }) => {
   await withoutBackdropFilter(page);
   await edit(page);
   expect(await solid(page)).toBe(true);
+});
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`${colorScheme}: the glass still blurs when the lens cannot draw`, async ({ page, viewport }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expectBlur(page, '.welcome');
+    await start(page);
+    await expectBlur(page, 'header.top');
+    if (viewport.width < 960) await expectBlur(page, 'nav.tabs');
+    await menu(page);
+    await expectBlur(page, '.menu');
+    await page.keyboard.press('Escape');
+    for (const name of ['Add product', 'Alternator']) {
+      await page.getByRole('button', { name, exact: true }).click();
+      await expectBlur(page, 'dialog.sheet');
+      await page.keyboard.press('Escape');
+    }
+    await menu(page, 'Reset demo data');
+    await expectBlur(page, 'dialog.sheet');
+  });
+}
+
+test('no raw scrollbars, and sheets stay below the demo notice', async ({ page, viewport }) => {
+  test.skip(viewport.width < 700, 'sets its own widths');
+  await page.goto('/');
+  await expectScrollbars(page);
+  await start(page);
+  for (const path of ['/products', '/suppliers', '/dashboard']) {
+    await page.goto(path);
+    await expect(page.locator('h1')).toBeVisible();
+    await expectScrollbars(page);
+  }
+  await page.goto('/products');
+  for (const [width, height] of [[390, 844], [320, 640]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Add product', 'Alternator']) {
+      await page.getByRole('button', { name, exact: true }).first().click();
+      await expect(sheet(page)).toBeVisible();
+      await expectNoticeClear(page);
+      await expectScrollbars(page);
+      await page.keyboard.press('Escape');
+    }
+  }
 });

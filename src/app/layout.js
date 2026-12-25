@@ -27,7 +27,7 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <p className="banner">Portfolio demo with made-up data.</p>
+        <p className="banner" data-notice>Portfolio demo with made-up data.</p>
         <StoreProvider>{children}</StoreProvider>
         <Refraction />
       </body>
