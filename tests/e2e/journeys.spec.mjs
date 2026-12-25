@@ -139,3 +139,12 @@ test('Back with a sheet open keeps it a sheet for the same kind of record', asyn
   await expect(page).toHaveURL('/products');
   await expect(sheet(page).getByRole('heading', { name: 'Edit supplier' })).toBeVisible();
 });
+
+test('pressing the filter that is already on adds no step for Back', async ({ page }) => {
+  await start(page);
+  await page.goto('/products');
+  await page.getByRole('button', { name: 'Low stock' }).click();
+  const steps = await page.evaluate(() => history.length);
+  await page.getByRole('button', { name: 'Low stock' }).click();
+  expect(await page.evaluate(() => history.length)).toBe(steps);
+});
